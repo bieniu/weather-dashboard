@@ -32,30 +32,30 @@ repos:
           - --indent=4
           - --autofix
   - repo: https://github.com/pre-commit/mirrors-eslint
-    rev: v10.15.0
+    rev: v10.16.0
     hooks:
       - id: eslint
         args: [--config, eslint.config.js]
         files: \.(js|mjs)$
         exclude: ^frontend/vendor/
         additional_dependencies:
-          - eslint@10.15.0
+          - eslint@10.16.0
           - '@eslint/js@10.0.1'
-          - globals@17.14.0
+          - globals@17.15.0
   - repo: https://github.com/pre-commit/mirrors-prettier
     rev: v4.0.0-alpha.8
     hooks:
       - id: prettier
         files: ^(frontend|tests/frontend)/.*\.(js|css|html)$
         additional_dependencies:
-          - prettier@3.10.1
+          - prettier@3.10.2
   - repo: https://github.com/thibaudcolas/pre-commit-stylelint
-    rev: v18.1.0
+    rev: v18.2.0
     hooks:
       - id: stylelint
         files: \.(css)$
         additional_dependencies:
-          - stylelint@18.1.0
+          - stylelint@18.2.0
           - stylelint-config-standard
   - repo: https://github.com/codespell-project/codespell
     rev: v2.4.3
