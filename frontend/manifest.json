@@ -6,8 +6,8 @@
     "scope": "/",
     "display": "standalone",
     "orientation": "any",
-    "theme_color": "#1976D2",
-    "background_color": "#F1F5F9",
+    "theme_color": "#FBFAFD",
+    "background_color": "#FBFAFD",
     "categories": [
         "weather",
         "utilities"

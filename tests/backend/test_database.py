@@ -68,6 +68,9 @@ async def test_init_db_adds_missing_columns_and_indexes(db_engine) -> None:
         cols = {row[1] for row in result.fetchall()}
         for col_name, _ in _MIGRATIONS:
             assert col_name in cols
+        # Every model column exists afterwards: a column added to the model
+        # without a _MIGRATIONS entry would break inserts on an old database.
+        assert {column.name for column in WeatherReading.__table__.columns} <= cols
         indexes = await conn.run_sync(
             lambda sync_conn: inspect(sync_conn).get_indexes("weather_readings")
         )

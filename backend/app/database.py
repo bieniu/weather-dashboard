@@ -59,6 +59,8 @@ class Base(DeclarativeBase):
 _MIGRATIONS: list[tuple[str, str]] = [
     ("level", "VARCHAR(20)"),
     ("valid_to", "DATETIME"),
+    ("sunrise", "DATETIME"),
+    ("sunset", "DATETIME"),
 ]
 
 

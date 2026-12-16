@@ -1,8 +1,9 @@
 // Live readings over the WebSocket, with backoff reconnects and a REST
 // backfill of whatever was missed while disconnected.
 import { handleAlertUpdate, loadAlerts, toAlert } from "./alerts.js";
-import { applySunState, loadCurrent, loadForecast, updateCard } from "./cards.js";
 import { appendChartPoint, loadAllHistory } from "./charts.js";
+import { loadForecast } from "./forecast.js";
+import { applySunState, loadCurrent, loadSunState, updateReading } from "./readings.js";
 
 const WS_PATH = "/api/weather/ws";
 const WS_RECONNECT_BASE_MS = 5000;
@@ -60,19 +61,25 @@ export function reconnectNow() {
   connectWebSocket();
 }
 
-// Whatever was pushed while disconnected is gone: reload cards, charts,
-// alerts and the forecast so the dashboard shows no silent gap.
+// Whatever was pushed while disconnected is gone: reload values, charts,
+// alerts, the forecast and the sun state so the dashboard shows no silent gap.
 function backfillAfterReconnect() {
-  return Promise.all([loadCurrent(), loadAllHistory(), loadAlerts(), loadForecast()]);
+  return Promise.all([
+    loadCurrent(),
+    loadAllHistory(),
+    loadAlerts(),
+    loadForecast(),
+    loadSunState(),
+  ]);
 }
 
 function handleMessage(data) {
   if (data.parameter === "alerts") {
     handleAlertUpdate(toAlert(data));
   } else if (data.parameter === "sun") {
-    applySunState(data.value);
+    applySunState(data);
   } else {
-    updateCard(data.parameter, data.value, data.unit, data.timestamp, data.icon);
+    updateReading(data.parameter, data.value, data.unit, data.timestamp, data.icon);
     appendChartPoint(data.parameter, data.value, data.timestamp);
   }
 }
@@ -109,7 +116,7 @@ export function connectWebSocket() {
     if (socket !== wsState.socket) return; // superseded by reconnectNow(); ignore
     setConnectionStatus(false);
     // A socket that never opened (handshake refused: connection cap reached,
-    // or the server is down) leaves the cards stale, so poll /current until a
+    // or the server is down) leaves the values stale, so poll /current until a
     // socket opens again. Charts, alerts and the forecast wait for the backfill.
     if (!opened && !wsState.pollTimer) {
       wsState.pollTimer = setInterval(() => loadCurrent(), WS_POLL_INTERVAL_MS);

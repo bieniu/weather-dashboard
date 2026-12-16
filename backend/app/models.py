@@ -52,6 +52,8 @@ class WeatherReading(Base):
     icon: Mapped[str | None] = mapped_column(String(50))  # condition sensor icon
     level: Mapped[str | None] = mapped_column(String(20))  # alert level "yellow"
     valid_to: Mapped[datetime | None] = mapped_column(UTCDateTime)  # alert expiry
+    sunrise: Mapped[datetime | None] = mapped_column(UTCDateTime)  # sun readings
+    sunset: Mapped[datetime | None] = mapped_column(UTCDateTime)  # sun readings
     timestamp: Mapped[datetime] = mapped_column(
         UTCDateTime, default=lambda: datetime.now(UTC)
     )

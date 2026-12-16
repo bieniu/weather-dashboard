@@ -389,11 +389,13 @@ async def test_get_sensors_structure(async_client) -> None:
     assert set(data.keys()) == expected_sensors
     for sensor in data.values():
         assert "name" in sensor
-        assert "icon" in sensor
+        assert "group" in sensor
         assert "color" in sensor
         assert "type" in sensor
         assert "history_hours" in sensor
     assert data["water_level"]["history_hours"] == 24
+    assert data["temperature"]["group"] is None
+    assert data["apparent_temperature"]["group"] == "temperature"
     assert data["temperature"]["history_hours"] == 24
 
 
@@ -478,6 +480,8 @@ async def test_get_sun_no_data(async_client) -> None:
     data = resp.json()
     assert data["parameter"] is None
     assert data["value"] is None
+    assert data["sunrise"] is None
+    assert data["sunset"] is None
     assert data["timestamp"] is None
 
 
@@ -493,6 +497,8 @@ async def test_get_sun_with_data(async_client, db_session) -> None:
     newer = WeatherReading(
         parameter="sun",
         value_str="above_horizon",
+        sunrise=datetime(2026, 6, 24, 2, 15, tzinfo=UTC),
+        sunset=datetime(2026, 6, 23, 19, 2, tzinfo=UTC),
         timestamp=now,
     )
     db_session.add_all([older, newer])
@@ -502,6 +508,8 @@ async def test_get_sun_with_data(async_client, db_session) -> None:
     assert resp.status_code == 200
     data = resp.json()
     assert data["value"] == "above_horizon"
+    assert data["sunrise"] == "2026-06-24T02:15:00+00:00"
+    assert data["sunset"] == "2026-06-23T19:02:00+00:00"
     assert data["timestamp"] == "2026-06-23T12:00:00+00:00"
     assert data["parameter"] == "sun"
 

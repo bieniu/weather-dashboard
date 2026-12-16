@@ -281,13 +281,45 @@ ALERT_VALID_TO_DB = "2026-06-23 18:00:00.000000"
             "weather-dashboard/sun",
             {"value": "above_horizon"},
             ("sun", None, "", "above_horizon", None, None, None),
-            {"parameter": "sun", "value": "above_horizon", "timestamp": NOW_ISO},
+            {
+                "parameter": "sun",
+                "value": "above_horizon",
+                "sunrise": None,
+                "sunset": None,
+                "timestamp": NOW_ISO,
+            },
         ),
         (
             "weather-dashboard/sun",
-            {"value": "below_horizon"},
+            {
+                "value": "below_horizon",
+                "sunrise": "2026-12-17T07:41:22.312728+01:00",
+                "sunset": "2026-12-17T14:31:10",
+            },
             ("sun", None, "", "below_horizon", None, None, None),
-            {"parameter": "sun", "value": "below_horizon", "timestamp": NOW_ISO},
+            {
+                "parameter": "sun",
+                "value": "below_horizon",
+                "sunrise": "2026-12-17T06:41:22.312728+00:00",
+                "sunset": "2026-12-17T14:31:10+00:00",
+                "timestamp": NOW_ISO,
+            },
+        ),
+        (
+            "weather-dashboard/sun",
+            {
+                "value": "below_horizon",
+                "sunrise": "9999-12-31T23:59:59-01:00",
+                "sunset": "2026-12-17T14:31:10",
+            },
+            ("sun", None, "", "below_horizon", None, None, None),
+            {
+                "parameter": "sun",
+                "value": "below_horizon",
+                "sunrise": None,
+                "sunset": "2026-12-17T14:31:10+00:00",
+                "timestamp": NOW_ISO,
+            },
         ),
     ],
 )
@@ -301,6 +333,37 @@ async def test_process_persists_and_broadcasts(
 
     assert await ingest.rows() == [expected_row]
     ingest.ws.send_text.assert_awaited_once_with(json.dumps(expected_broadcast))
+
+
+async def test_process_sun_stores_times_and_drops_only_invalid_ones(
+    ingest, caplog, patched_session
+) -> None:
+    """Sun times land in their columns as UTC; an unusable one becomes NULL."""
+    from datetime import UTC, datetime
+
+    from app.models import WeatherReading  # ty: ignore[unresolved-import]
+    from app.mqtt_client import _process_mqtt_message  # ty: ignore[unresolved-import]
+    from sqlalchemy import select
+
+    payload = {
+        "value": "below_horizon",
+        "sunrise": "2026-12-17T07:41:22+01:00",
+        "sunset": "unknown",
+    }
+    with caplog.at_level("WARNING"):
+        await _process_mqtt_message(
+            make_message("weather-dashboard/sun", json.dumps(payload).encode())
+        )
+
+    async with patched_session() as db:
+        row = (await db.execute(select(WeatherReading))).scalar_one()
+    assert row.value_str == "below_horizon"
+    assert row.sunrise == datetime(2026, 12, 17, 6, 41, 22, tzinfo=UTC)
+    assert row.sunset is None
+    assert "Ignoring invalid sunset: 'unknown'" in caplog.text
+    [message] = [json.loads(c.args[0]) for c in ingest.ws.send_text.await_args_list]
+    assert message["sunrise"] == "2026-12-17T06:41:22+00:00"
+    assert message["sunset"] is None
 
 
 async def test_process_unknown_topic_is_silently_ignored(ingest, caplog) -> None:

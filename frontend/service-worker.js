@@ -1,7 +1,7 @@
 // Bumped by scripts/set_version.sh together with the ?v= cache-bust in
 // index.html, so every release installs a fresh cache and the activate step
 // drops the previous one. Never edit the VERSION line by hand.
-const VERSION = "171";
+const VERSION = "200";
 const CACHE = `weather-dashboard-v${VERSION}`;
 
 const WEATHER_ICONS = [
@@ -32,10 +32,23 @@ const WEATHER_ICONS = [
 // ES modules imported by app.js. Import specifiers carry no ?v= (a module
 // graph cannot be cache-busted without a build step), so they are precached
 // here for offline use but served network-first (see MODULE_PATHS below).
-const APP_MODULES = ["alerts", "api", "cards", "charts", "format", "icons", "theme", "ws"];
+const APP_MODULES = [
+  "alerts",
+  "api",
+  "charts",
+  "dom",
+  "forecast",
+  "format",
+  "hero",
+  "icons",
+  "meteogram",
+  "readings",
+  "theme",
+  "ws",
+];
 
 // The app shell, requested with the exact URLs index.html uses (query string
-// included, otherwise the cache never matches), plus every icon a card can
+// included, otherwise the cache never matches), plus every icon the page can
 // show. "/" doubles as the offline fallback for navigations.
 const PRECACHE = [
   "/",
@@ -44,7 +57,6 @@ const PRECACHE = [
   ...APP_MODULES.map((name) => `/${name}.js`),
   `/manifest.json?v=${VERSION}`,
   `/vendor/chart.umd.min.js?v=${VERSION}`,
-  `/vendor/chartjs-adapter-date-fns.bundle.min.js?v=${VERSION}`,
   "/favicon.svg",
   "/icons/apple-touch-icon.png",
   "/icons/icon-192.png",
@@ -54,7 +66,7 @@ const PRECACHE = [
 ];
 
 // The sensor configuration is the one API response worth keeping: without it
-// the offline shell cannot even draw the cards. Live data stays uncached.
+// the offline shell cannot even draw the page. Live data stays uncached.
 const SENSORS_API = "/api/weather/sensors";
 
 // Module imports carry no ?v=, so during a deploy the *old* worker (still in

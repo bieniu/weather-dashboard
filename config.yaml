@@ -1,6 +1,8 @@
-# `icon:` values are Material Symbols ligatures (mdi: prefix is stripped). Every
-# icon used here must also be in the `icon_names=` subset in frontend/index.html
-# (tests/frontend/icons.test.js enforces it).
+# `color` is the line colour of a sensor's meteogram row; the set below is
+# checked for colour-blind separation on both the light and the dark surface.
+# `group: <sensor key>` draws a numeric sensor as an extra line in that
+# sensor's row (and over that row's history_hours) instead of a row of its own. The first ungrouped numeric sensor
+# is the headline value at the top of the page.
 sensors:
   condition:
     type: condition
@@ -16,55 +18,46 @@ sensors:
     name: Prognoza
   temperature:
     name: Temperatura
-    icon: mdi:thermometer
-    color: "#FF6F22"
+    color: "#E85D0C"
     round: 1
     unit: °C
   apparent_temperature:
-    name: Temperatura odczuwalna
-    icon: mdi:thermometer
-    color: "#FF6F22"
+    name: Odczuwalnie
+    group: temperature
     round: 1
     unit: °C
   humidity:
     name: Wilgotność
-    icon: mdi:humidity_percentage
-    color: "#2196F3"
+    color: "#2B7FD9"
     round: 0
     unit: "%"
   pressure:
     name: Ciśnienie
-    icon: mdi:speed
-    color: "#009688"
+    color: "#12946A"
     round: 0
     unit: hPa
   precipitation_probability:
-    name: Prawdopodobieństwo opadów
-    icon: mdi:umbrella
-    color: "#2196F3"
+    name: Szansa na opady
+    color: "#7B4DD6"
     round: 0
     unit: "%"
   pm1:
-    name: Pył zawieszony PM1
-    icon: mdi:air
-    color: "#607D8B"
+    name: PM1
+    group: pm25
     round: 0
     unit: µg/m³
   pm25:
     name: Pył zawieszony PM2.5
-    icon: mdi:air
-    color: "#607D8B"
+    color: "#B98900"
     round: 0
     unit: µg/m³
   pm10:
-    name: Pył zawieszony PM10
-    icon: mdi:air
-    color: "#607D8B"
+    name: PM10
+    group: pm25
     round: 0
     unit: µg/m³
   water_level:
     name: Poziom wody w Bzurze
-    icon: mdi:waves
-    color: "#2196F3"
+    color: "#0091B3"
     round: 0
     unit: cm

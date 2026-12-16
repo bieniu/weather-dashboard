@@ -7,11 +7,12 @@ def test_sensor_config_defaults() -> None:
     """SensorConfig applies default type, round, unit, history_hours."""
     from app.config import SensorConfig  # ty: ignore[unresolved-import]
 
-    config = SensorConfig(name="Test", icon="mdi:test", color="#000")
+    config = SensorConfig(name="Test", color="#000")
     assert config.type == "numeric"
     assert config.round == 1
     assert config.unit == ""
     assert config.history_hours == 24  # DEFAULT_HISTORY_HOURS
+    assert config.group is None
 
 
 @pytest.mark.parametrize("history_hours", [0, -1, 721])
@@ -58,7 +59,6 @@ def test_sensor_config_explicit() -> None:
 
     config = SensorConfig(
         name="Pressure",
-        icon="mdi:speed",
         color="#009688",
         type="numeric",
         round=0,
@@ -69,6 +69,42 @@ def test_sensor_config_explicit() -> None:
     assert config.round == 0
     assert config.unit == "hPa"
     assert config.history_hours == 48
+
+
+def test_settings_accepts_group_of_numeric_sensors() -> None:
+    """A numeric sensor may join the row of another, ungrouped numeric sensor."""
+    from app.config import SensorConfig, Settings  # ty: ignore[unresolved-import]
+
+    sensors = {
+        "temperature": SensorConfig(name="T"),
+        "apparent": SensorConfig(name="A", group="temperature"),
+    }
+    settings = Settings(_env_file=None, mqtt_broker="b", mqtt_user="u", sensors=sensors)
+    assert settings.sensors["apparent"].group == "temperature"
+
+
+@pytest.mark.parametrize(
+    "sensors",
+    [
+        {"a": {"name": "A", "group": "missing"}},
+        {"a": {"name": "A", "group": "a"}},
+        {"a": {"name": "A", "group": "c"}, "c": {"name": "C", "type": "condition"}},
+        {"a": {"name": "A"}, "c": {"name": "C", "type": "text", "group": "a"}},
+        {
+            "a": {"name": "A"},
+            "b": {"name": "B", "group": "a"},
+            "c": {"name": "C", "group": "b"},
+        },
+    ],
+)
+def test_settings_rejects_invalid_group(sensors) -> None:
+    """A group that is missing, itself, non-numeric or chained fails at startup."""
+    from app.config import SensorConfig, Settings  # ty: ignore[unresolved-import]
+    from pydantic import ValidationError
+
+    parsed = {key: SensorConfig(**value) for key, value in sensors.items()}
+    with pytest.raises(ValidationError, match="must name another numeric sensor"):
+        Settings(_env_file=None, mqtt_broker="b", mqtt_user="u", sensors=parsed)
 
 
 def test_settings_loads_sensors() -> None:

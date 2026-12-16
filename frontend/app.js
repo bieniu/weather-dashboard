@@ -7,16 +7,12 @@ import {
   resetAlerts,
   scheduleAlertCheck,
 } from "./alerts.js";
-import {
-  createCard,
-  isChartSensor,
-  loadCurrent,
-  loadForecast,
-  loadSunState,
-  resetCards,
-} from "./cards.js";
-import { chartPoints, charts, createChart, loadAllHistory, resetCharts } from "./charts.js";
+import { loadAllHistory, resetCharts } from "./charts.js";
+import { initForecast, loadForecast } from "./forecast.js";
+import { initHero, resetHero } from "./hero.js";
 import { resetIcons } from "./icons.js";
+import { buildMeteograms, resetMeteograms } from "./meteogram.js";
+import { loadCurrent, loadSunState } from "./readings.js";
 import { initThemeToggle } from "./theme.js";
 import { connectWebSocket, reconnectNow, resetWebSocket } from "./ws.js";
 
@@ -45,12 +41,10 @@ export function registerServiceWorker() {
   });
 }
 
-function showGridError(grid, message) {
-  const error = document.createElement("p");
-  error.className = "grid__error";
-  error.setAttribute("role", "alert");
+function showError(message) {
+  const error = document.getElementById("app-error");
   error.textContent = message;
-  grid.replaceChildren(error);
+  error.hidden = false;
 }
 
 export async function init() {
@@ -58,24 +52,20 @@ export async function init() {
   // the worker so the next one can use the precached shell.
   registerServiceWorker();
   initThemeToggle();
-  const grid = document.getElementById("weather-grid");
 
   let sensors;
   try {
     sensors = await loadSensors();
   } catch (err) {
     console.error("[Sensors] Error loading sensor configuration:", err);
-    showGridError(grid, SENSORS_ERROR);
+    showError(SENSORS_ERROR);
     return;
   }
 
-  Object.entries(sensors).forEach(([key, sensor], index) => {
-    grid.appendChild(createCard(key, sensor, index));
-    if (isChartSensor(sensor)) {
-      charts[key] = createChart(`chart-${key}`, sensor.color, sensor.round ?? 1, sensor.unit);
-      chartPoints[key] = [];
-    }
-  });
+  buildMeteograms(document.getElementById("meteograms"), sensors);
+  initHero(sensors);
+  initForecast(sensors);
+  document.getElementById("dashboard").hidden = false;
 
   // Live updates first, so nothing pushed while the initial requests are in
   // flight is lost (loadHistory merges points that arrived in the meantime).
@@ -102,7 +92,8 @@ export async function init() {
 export function resetState() {
   resetSensors();
   resetIcons();
-  resetCards();
+  resetHero();
+  resetMeteograms();
   resetCharts();
   resetAlerts();
   resetWebSocket();

@@ -268,6 +268,24 @@ def _parse_forecast(
     }
 
 
+def _optional_utc_datetime(raw: object, field: str) -> datetime | None:
+    """Parse an optional ISO 8601 value into UTC (naive values are taken as UTC).
+
+    An unusable value (a template rendering ``"unknown"`` while the source is
+    unavailable) only loses that field, never the reading it came with.
+    """
+    if raw is None:
+        return None
+    try:
+        parsed = datetime.fromisoformat(raw)  # ty: ignore[invalid-argument-type]
+        if parsed.tzinfo is None:
+            return parsed.replace(tzinfo=UTC)
+        return parsed.astimezone(UTC)
+    except TypeError, ValueError, OverflowError:
+        logger.warning("Ignoring invalid %s: %r", field, str(raw)[:MAX_VALUE_STR_LEN])
+        return None
+
+
 def _parse_sun(
     raw: object, parameter: str, now: datetime
 ) -> tuple[WeatherReading, Broadcast]:
@@ -276,10 +294,20 @@ def _parse_sun(
     if value not in SUN_VALUES:
         msg = f"Invalid sun value: {value[:MAX_VALUE_STR_LEN]!r}"
         raise ValueError(msg)
-    reading = WeatherReading(parameter=parameter, value_str=value, timestamp=now)
+    sunrise = _optional_utc_datetime(payload.get("sunrise"), "sunrise")
+    sunset = _optional_utc_datetime(payload.get("sunset"), "sunset")
+    reading = WeatherReading(
+        parameter=parameter,
+        value_str=value,
+        sunrise=sunrise,
+        sunset=sunset,
+        timestamp=now,
+    )
     return reading, {
         "parameter": parameter,
         "value": value,
+        "sunrise": sunrise.isoformat() if sunrise else None,
+        "sunset": sunset.isoformat() if sunset else None,
         "timestamp": now.isoformat(),
     }
 

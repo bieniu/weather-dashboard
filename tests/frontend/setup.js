@@ -13,22 +13,14 @@ const INDEX_HTML = readFileSync(join(process.cwd(), "frontend/index.html"), "utf
 const indexDocument = new DOMParser().parseFromString(INDEX_HTML, "text/html");
 for (const script of indexDocument.querySelectorAll("script")) script.remove();
 const BODY_HTML = indexDocument.body.innerHTML;
-if (!BODY_HTML.includes('id="weather-grid"')) {
+if (!BODY_HTML.includes('id="meteograms"')) {
   throw new Error("frontend/index.html body did not load into the test DOM");
 }
 
-function mockChartInstance() {
-  return {
-    data: { datasets: [{ data: [] }] },
-    options: {
-      scales: {
-        x: { grid: { color: "" }, ticks: { color: "" } },
-        y: { grid: { color: "" }, ticks: { color: "" } },
-      },
-    },
-    update: vi.fn(),
-    destroy: vi.fn(),
-  };
+// Keeps the config it was built with, like Chart.js does. No `scales` or
+// `height` until a test sets them (the value dot needs both).
+function mockChartInstance(_context, config) {
+  return { data: config.data, options: config.options, update: vi.fn(), destroy: vi.fn() };
 }
 
 function mockMediaQueryList(query) {
@@ -59,8 +51,6 @@ beforeEach(() => {
 
   document.body.innerHTML = BODY_HTML;
   document.documentElement.setAttribute("data-theme", "light");
-  document.documentElement.style.setProperty("--color-border", "#ccc");
-  document.documentElement.style.setProperty("--color-text-secondary", "#666");
 });
 
 afterEach(() => {
