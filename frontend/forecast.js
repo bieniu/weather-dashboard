@@ -1,18 +1,10 @@
 // The forecast: five day/night periods, the night ones on a darker ground.
 import { getJson, keyForType } from "./api.js";
+import { $, el } from "./dom.js";
 import { PLACEHOLDER, formatUpdated, getPolishDayAbbr, num } from "./format.js";
 import { getConditionSvgPath } from "./icons.js";
 
 export const FORECAST_COLUMNS = 5;
-
-const $ = (id) => document.getElementById(id);
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 function column() {
   const col = el("div", "fc__col");

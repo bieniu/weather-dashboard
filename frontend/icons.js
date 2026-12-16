@@ -1,4 +1,6 @@
 // Weather condition codes -> SVG icons, with day/night variants.
+import { DAY_MS } from "./format.js";
+
 const DAY_START_HOUR = 6;
 const DAY_END_HOUR = 20;
 const PARTLY_CLOUDY_DAY = "weather_icons/partly-cloudy-day.svg";
@@ -40,8 +42,6 @@ const SVG_FILE = {
   windy: "windy.svg",
   "windy-variant": "windy-variant.svg",
 };
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Last sun reading from the backend: position ("above_horizon" /
 // "below_horizon") and the next sunrise and sunset as epoch milliseconds.

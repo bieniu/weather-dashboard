@@ -8,7 +8,7 @@ backend/           FastAPI async app (Python 3.14, SQLAlchemy + aiosqlite, aiomq
   app/main.py      Entrypoint — `uvicorn app.main:app`
   app/config.py    Reads config.yaml + .env
 frontend/          Vanilla JS + Chart.js (vendored), no build step
-  *.js             ES modules: app.js (entry, init) and the modules it pulls in (api, format, icons, charts, meteogram, hero, forecast, readings, alerts, theme, ws) — imported without ?v=
+  *.js             ES modules: app.js (entry, init) and the modules it pulls in (api, dom, format, icons, charts, meteogram, hero, forecast, readings, alerts, theme, ws) — imported without ?v=
   vendor/          Chart.js copied from node_modules by `npm run vendor`
   weather_icons/   22 SVG weather icons (Meteocons fill style)
 utils/             Icon generation scripts

@@ -305,6 +305,22 @@ ALERT_VALID_TO_DB = "2026-06-23 18:00:00.000000"
                 "timestamp": NOW_ISO,
             },
         ),
+        (
+            "weather-dashboard/sun",
+            {
+                "value": "below_horizon",
+                "sunrise": "9999-12-31T23:59:59-01:00",
+                "sunset": "2026-12-17T14:31:10",
+            },
+            ("sun", None, "", "below_horizon", None, None, None),
+            {
+                "parameter": "sun",
+                "value": "below_horizon",
+                "sunrise": None,
+                "sunset": "2026-12-17T14:31:10+00:00",
+                "timestamp": NOW_ISO,
+            },
+        ),
     ],
 )
 async def test_process_persists_and_broadcasts(

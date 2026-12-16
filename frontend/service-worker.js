@@ -36,6 +36,7 @@ const APP_MODULES = [
   "alerts",
   "api",
   "charts",
+  "dom",
   "forecast",
   "format",
   "hero",

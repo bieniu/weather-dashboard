@@ -13,6 +13,7 @@ import {
   setChartWindow,
 } from "./charts.js";
 import {
+  HOUR_MS,
   PLACEHOLDER,
   formatMoment,
   formatTimestamp,
@@ -20,9 +21,9 @@ import {
   lastHoursHeading,
   num,
 } from "./format.js";
+import { el } from "./dom.js";
 import { nightSpans } from "./icons.js";
 
-const HOUR_MS = 60 * 60 * 1000;
 const REFRESH_MS = 60 * 1000; // the window slides even when no reading arrives
 const KEY_STEPS = 96; // arrow keys move the crosshair by 1/96 of the window
 export const HOVER_TOLERANCE = 1 / 12; // of the window: further from a reading shows no value
@@ -41,13 +42,6 @@ export const renderListeners = new Set();
 
 let windowEnd = 0;
 let refreshTimer = null;
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 /** Rows of the meteogram: each ungrouped numeric sensor plus the sensors grouped into it. */
 export function meteogramRows(sensors) {
@@ -144,12 +138,15 @@ function buildBlock(hours, blockRows) {
 
   const block = { hours, rows: blockRows, el: { root, at, ticks, note } };
   const span = hours * HOUR_MS;
-  meteo.addEventListener("pointermove", (event) => {
+  const onPointer = (event) => {
     // The block also spans the label and value columns: only the plot has a time.
     const rect = blockRows[0].el.plot.getBoundingClientRect();
     const fraction = (event.clientX - rect.left) / (rect.width || 1);
     setHover(fraction >= 0 && fraction <= 1 ? windowEnd - span + fraction * span : null);
-  });
+  };
+  // pointerdown too: a finger that only touches sends no pointermove.
+  meteo.addEventListener("pointermove", onPointer);
+  meteo.addEventListener("pointerdown", onPointer);
   meteo.addEventListener("pointerleave", () => setHover(null));
   meteo.addEventListener("blur", () => setHover(null));
   meteo.addEventListener("keydown", (event) => {
@@ -229,6 +226,21 @@ function drawNights(row, start, end) {
   return spans.length > 0;
 }
 
+// The window and the sun state, not the hover, decide the axis and the night shading.
+function drawScale(block) {
+  const end = windowEnd;
+  const start = end - block.hours * HOUR_MS;
+  const nights = block.rows.map((row) => drawNights(row, start, end)).some(Boolean);
+  block.el.note.hidden = !nights;
+
+  const ticks = axisTicks(start, end, block.hours).map(({ fraction, label }) => {
+    const tick = el("span", "axis__tick", label);
+    tick.style.left = percent(fraction);
+    return tick;
+  });
+  block.el.ticks.replaceChildren(...ticks);
+}
+
 function valueText(parameter, value) {
   return value == null ? PLACEHOLDER : num(value, sensorsConfig[parameter].round ?? 1);
 }
@@ -274,22 +286,12 @@ function drawRow(row) {
   }
   row.el.cross.hidden = !hovered;
   if (hovered) row.el.cross.style.left = percent((hover.time - start) / span);
-
-  return drawNights(row, start, end);
 }
 
 function drawBlock(block) {
   const end = windowEnd;
   const start = end - block.hours * HOUR_MS;
-  const nights = block.rows.map(drawRow).some(Boolean);
-  block.el.note.hidden = !nights;
-
-  const ticks = axisTicks(start, end, block.hours).map(({ fraction, label }) => {
-    const tick = el("span", "axis__tick", label);
-    tick.style.left = percent(fraction);
-    return tick;
-  });
-  block.el.ticks.replaceChildren(...ticks);
+  block.rows.forEach(drawRow);
 
   let at = "";
   if (hover.time != null && hover.time >= start && hover.time <= end) {
@@ -313,6 +315,7 @@ function render() {
 export function refreshMeteograms() {
   windowEnd = Date.now();
   setChartWindow(windowEnd);
+  blocks.forEach(drawScale);
   render();
 }
 

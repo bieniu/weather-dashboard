@@ -3,7 +3,8 @@
 export const TIME_FORMAT = new Intl.DateTimeFormat("pl-PL", { hour: "2-digit", minute: "2-digit" });
 export const DATE_FORMAT = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long" });
 const DAY_ABBR = ["nie", "pon", "wto", "śro", "czw", "pią", "sob"];
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const HOUR_MS = 60 * 60 * 1000;
+export const DAY_MS = 24 * HOUR_MS;
 export const PLACEHOLDER = "--";
 
 /** HH:mm for an ISO string or epoch milliseconds (chart points). */

@@ -3,6 +3,7 @@
 // as a band of stripes coloured by temperature.
 import { keyForType, sensorsConfig } from "./api.js";
 import { chartPoints, nearestPoint } from "./charts.js";
+import { $ } from "./dom.js";
 import { PLACEHOLDER, formatTimestamp, formatUpdated, lastHoursHeading, num } from "./format.js";
 import { getConditionSvgPath } from "./icons.js";
 import {
@@ -38,8 +39,6 @@ const RAMP_MAX = RAMP[RAMP.length - 1][0];
 // headline: the first meteogram row; icon: last condition icon code, kept for
 // redrawing when the sun state changes; drawn: what the stripes currently show.
 const state = { headline: null, condition: null, icon: null, timestamp: null, drawn: "" };
-
-const $ = (id) => document.getElementById(id);
 
 /** Colour of a temperature on the ramp, clamped to its ends. */
 export function tempColor(celsius) {
@@ -187,12 +186,15 @@ export function initHero(sensors) {
   $("cloth-max").textContent = `${num(RAMP_MAX)}°`;
 
   const band = $("cloth-band");
-  band.addEventListener("pointermove", (event) => {
+  const onPointer = (event) => {
     const rect = band.getBoundingClientRect();
     const fraction = Math.min(1, Math.max(0, (event.clientX - rect.left) / (rect.width || 1)));
     const { start, end } = rowWindow(state.headline);
     setHover(start + fraction * (end - start));
-  });
+  };
+  // pointerdown too: a finger that only touches sends no pointermove.
+  band.addEventListener("pointermove", onPointer);
+  band.addEventListener("pointerdown", onPointer);
   band.addEventListener("pointerleave", () => setHover(null));
 
   renderListeners.add(renderHero);

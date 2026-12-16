@@ -3,8 +3,8 @@
 // charts carry no axes, grid or tooltip; meteogram.js draws those in HTML so
 // every row shares one time axis and one crosshair.
 import { getJson, historyHours, sensorsConfig } from "./api.js";
+import { HOUR_MS } from "./format.js";
 
-const HOUR_MS = 60 * 60 * 1000;
 const CHART_DECIMATION_SAMPLES = 200;
 const FILL_ALPHA = "1f"; // hex alpha byte, ~12 % opacity
 const EXTRA_LINE_ALPHA = ["b3", "73"]; // 2nd and 3rd line of a row with 3+ lines

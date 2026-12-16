@@ -278,12 +278,12 @@ def _optional_utc_datetime(raw: object, field: str) -> datetime | None:
         return None
     try:
         parsed = datetime.fromisoformat(raw)  # ty: ignore[invalid-argument-type]
-    except TypeError, ValueError:
+        if parsed.tzinfo is None:
+            return parsed.replace(tzinfo=UTC)
+        return parsed.astimezone(UTC)
+    except TypeError, ValueError, OverflowError:
         logger.warning("Ignoring invalid %s: %r", field, str(raw)[:MAX_VALUE_STR_LEN])
         return None
-    if parsed.tzinfo is None:
-        return parsed.replace(tzinfo=UTC)
-    return parsed.astimezone(UTC)
 
 
 def _parse_sun(

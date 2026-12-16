@@ -187,6 +187,24 @@ describe("meteogram values", () => {
     expect(note.hidden).toBe(false);
   });
 
+  it("leaves the axis ticks and the night shading alone while the pointer moves", () => {
+    setSunState({ value: "above_horizon", sunset: iso(-7), sunrise: iso(-15) });
+    refreshMeteograms();
+    const drawn = () => [
+      ...$("meteograms").querySelectorAll(".axis__tick"),
+      ...$("meteograms").querySelectorAll(".row__night"),
+    ];
+    const before = drawn();
+    expect(before.length).toBeGreaterThan(0);
+
+    setHover(ago(5));
+    updateNumeric("temperature", 7, "°C", iso(0));
+    setHover(null);
+
+    expect(drawn()).toEqual(before);
+    drawn().forEach((node, i) => expect(node).toBe(before[i]));
+  });
+
   it("slides the window every minute even without new readings", () => {
     expect(charts.temperature.options.scales.x).toMatchObject({ min: ago(24), max: NOW });
     vi.advanceTimersByTime(60000);
@@ -255,15 +273,16 @@ describe("meteogram hover", () => {
   });
 
   it.each([
-    [300, 12],
-    [100, 24],
-    [500, 0],
-  ])("a pointer at x = %i hovers %i h ago", (clientX, hours) => {
+    ["pointermove", 300, 12],
+    ["pointerdown", 300, 12],
+    ["pointermove", 100, 24],
+    ["pointermove", 500, 0],
+  ])("a %s at x = %i hovers %i h ago", (type, clientX, hours) => {
     vi.spyOn(
       $("row-temperature").querySelector(".row__plot"),
       "getBoundingClientRect",
     ).mockReturnValue({ left: 100, width: 400 });
-    block(0).dispatchEvent(new MouseEvent("pointermove", { clientX }));
+    block(0).dispatchEvent(new MouseEvent(type, { clientX }));
     expect(hover.time).toBe(ago(hours));
   });
 

@@ -239,12 +239,12 @@ describe("temperature stripes", () => {
     expect($("cloth-tip").hidden).toBe(true);
   });
 
-  it("move the crosshair with the pointer", () => {
+  it.each([["pointermove"], ["pointerdown"]])("a %s moves the crosshair", (type) => {
     buildDashboard();
     const band = $("cloth-band");
     vi.spyOn(band, "getBoundingClientRect").mockReturnValue({ left: 0, width: 200 });
 
-    band.dispatchEvent(new MouseEvent("pointermove", { clientX: 50 }));
+    band.dispatchEvent(new MouseEvent(type, { clientX: 50 }));
     expect(hover.time).toBe(ago(18));
     band.dispatchEvent(new Event("pointerleave"));
     expect(hover.time).toBeNull();
