@@ -22,7 +22,7 @@ sensors:
     round: 1
     unit: °C
   apparent_temperature:
-    name: Odczuwalna
+    name: Odczuwalnie
     group: temperature
     round: 1
     unit: °C
@@ -37,7 +37,7 @@ sensors:
     round: 0
     unit: hPa
   precipitation_probability:
-    name: Szansa opadów
+    name: Szansa na opady
     color: "#7B4DD6"
     round: 0
     unit: "%"
