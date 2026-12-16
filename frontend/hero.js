@@ -51,7 +51,13 @@ export function tempColor(celsius) {
   return `rgb(${c0.map((c, j) => Math.round(c + (c1[j] - c) * f)).join(", ")})`;
 }
 
-/** Mean value per stripe over [start, end]; null where a stripe has no reading. */
+/**
+ * Mean value per stripe over [start, end]. A sensor that only reports changes
+ * is silent while the value holds, so a stripe without a reading takes the
+ * value the meteogram line has there (interpolated between its neighbours, or
+ * the nearest one at either end), as long as a reading lies within the hover
+ * tolerance; further away it stays null (drawn empty), like a hover shows "--".
+ */
 export function stripeValues(points, start, end, count = STRIPES) {
   const sums = new Array(count).fill(0);
   const counts = new Array(count).fill(0);
@@ -61,7 +67,21 @@ export function stripeValues(points, start, end, count = STRIPES) {
     sums[i] += y;
     counts[i] += 1;
   }
-  return sums.map((sum, i) => (counts[i] ? sum / counts[i] : null));
+  const means = sums.map((sum, i) => (counts[i] ? sum / counts[i] : null));
+  const filled = means.flatMap((value, i) => (value == null ? [] : [i]));
+  const reach = count * HOVER_TOLERANCE;
+  let next = 0; // index into `filled` of the first measured stripe after i
+  return means.map((value, i) => {
+    if (value != null) return value;
+    while (next < filled.length && filled[next] < i) next++;
+    const before = filled[next - 1];
+    const after = filled[next];
+    const nearest = Math.min(i - (before ?? -Infinity), (after ?? Infinity) - i);
+    if (nearest > reach) return null;
+    if (before === undefined) return means[after];
+    if (after === undefined) return means[before];
+    return means[before] + ((means[after] - means[before]) * (i - before)) / (after - before);
+  });
 }
 
 function stripesGradient(values) {

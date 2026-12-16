@@ -42,16 +42,46 @@ describe("temperature colours", () => {
     expect(tempColor(celsius)).toBe(color);
   });
 
-  it("stripeValues averages the points of each stripe and leaves empty stripes null", () => {
+  it("stripeValues averages the points of each stripe and ignores points outside the window", () => {
     const points = [
       { x: -1, y: 99 },
       { x: 0, y: 1 },
       { x: 5, y: 3 },
+      { x: 30, y: 6 },
       { x: 50, y: 10 },
       { x: 100, y: 4 },
       { x: 101, y: 99 },
     ];
-    expect(stripeValues(points, 0, 100, 4)).toEqual([2, null, 10, 4]);
+    expect(stripeValues(points, 0, 100, 4)).toEqual([2, 6, 10, 4]);
+  });
+
+  // 24 stripes: a reading may fill silent stripes up to 2 away (1/12 of the window).
+  it.each([
+    [
+      "interpolates between its neighbours",
+      [
+        [5, 10],
+        [8, 40],
+      ],
+      { 3: 10, 4: 10, 6: 20, 7: 30, 9: 40, 10: 40 },
+    ],
+    ["repeats the first reading before it", [[2, 7]], { 0: 7, 1: 7, 3: 7, 4: 7 }],
+    ["repeats the last reading after it", [[21, 3]], { 19: 3, 20: 3, 22: 3, 23: 3 }],
+    [
+      "stays empty in the middle of a long silence",
+      [
+        [5, 10],
+        [11, 40],
+      ],
+      { 3: 10, 4: 10, 6: 15, 7: 20, 9: 30, 10: 35, 12: 40, 13: 40 },
+    ],
+  ])("a stripe without a reading %s", (_, readings, expected) => {
+    const points = readings.map(([stripe, y]) => ({ x: stripe * 10 + 5, y }));
+    const measured = Object.fromEntries(readings);
+    const values = stripeValues(points, 0, 240, 24);
+    expect(values).toEqual(
+      Array.from({ length: 24 }, (_, i) => measured[i] ?? expected[i] ?? null),
+    );
   });
 });
 
