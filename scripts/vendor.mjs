@@ -10,13 +10,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const targetDir = join(root, "frontend", "vendor");
 
-const BUNDLES = [
-  ["chart.js/dist/chart.umd.min.js", "chart.umd.min.js"],
-  [
-    "chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js",
-    "chartjs-adapter-date-fns.bundle.min.js",
-  ],
-];
+const BUNDLES = [["chart.js/dist/chart.umd.min.js", "chart.umd.min.js"]];
 
 const check = process.argv.includes("--check");
 let stale = 0;

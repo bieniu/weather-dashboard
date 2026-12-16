@@ -176,10 +176,18 @@ async def get_sun(
     """Return the latest sun position reading."""
     row = await _latest(db, "sun")
     if row is None:
-        return {"parameter": None, "value": None, "timestamp": None}
+        return {
+            "parameter": None,
+            "value": None,
+            "sunrise": None,
+            "sunset": None,
+            "timestamp": None,
+        }
     return {
         "parameter": "sun",
         "value": row.value_str,
+        "sunrise": row.sunrise.isoformat() if row.sunrise else None,
+        "sunset": row.sunset.isoformat() if row.sunset else None,
         "timestamp": row.timestamp.isoformat(),
     }
 

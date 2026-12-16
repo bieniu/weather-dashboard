@@ -54,6 +54,8 @@ repos:
     hooks:
       - id: stylelint
         files: \.(css)$
+        # stylelint 18 needs Node >= 22 (Set.prototype.union); do not rely on the system Node.
+        language_version: "22"
         additional_dependencies:
           - stylelint@18.2.0
           - stylelint-config-standard

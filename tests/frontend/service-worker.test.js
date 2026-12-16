@@ -229,17 +229,17 @@ describe("service worker: fetch", () => {
   });
 
   it("serves ES modules network-first even when an older copy is cached (deploy consistency)", async () => {
-    const network = { ok: true, clone: vi.fn(() => "new-cards") };
+    const network = { ok: true, clone: vi.fn(() => "new-module") };
     const fetch = vi.fn(async () => network);
     const { listeners, store } = loadWorker({ fetch });
-    store.set("weather-dashboard-v1", new Map([["/cards.js", { stale: true }]]));
-    const event = fetchEvent({ url: "/cards.js" });
+    store.set("weather-dashboard-v1", new Map([["/meteogram.js", { stale: true }]]));
+    const event = fetchEvent({ url: "/meteogram.js" });
     listeners.fetch(event);
 
     expect(await event.response()).toBe(network);
     expect(fetch).toHaveBeenCalledTimes(1);
     await event.waitUntil.mock.calls[0][0];
-    expect(store.get(currentCacheName()).get("/cards.js")).toBe("new-cards");
+    expect(store.get(currentCacheName()).get("/meteogram.js")).toBe("new-module");
   });
 
   it("falls back to the cached module when offline", async () => {
@@ -247,8 +247,8 @@ describe("service worker: fetch", () => {
       fetch: vi.fn(async () => Promise.reject(new TypeError("offline"))),
     });
     const cached = { cached: true };
-    store.set(currentCacheName(), new Map([["/cards.js", cached]]));
-    const event = fetchEvent({ url: "/cards.js" });
+    store.set(currentCacheName(), new Map([["/meteogram.js", cached]]));
+    const event = fetchEvent({ url: "/meteogram.js" });
     listeners.fetch(event);
     expect(await event.response()).toBe(cached);
   });

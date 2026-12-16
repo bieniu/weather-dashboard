@@ -1,10 +1,9 @@
-// Meteorological and hydrological warnings (one MQTT topic): the full-width
-// alert card showing the newest active alert, expiry and notifications.
+// Meteorological and hydrological warnings (one MQTT topic): the ribbon under
+// the hero showing the newest active alert, its expiry, and notifications.
 import { getJson } from "./api.js";
-import { TIME_FORMAT, formatUpdated } from "./format.js";
+import { DATE_FORMAT, TIME_FORMAT, formatUpdated } from "./format.js";
 
 const ALERT_CHECK_MS = 30000;
-const DATE_FORMAT = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long" });
 
 // A null level (no warnings, or a level-less hydro warning) shows green;
 // unknown levels fall back to yellow.
@@ -15,6 +14,7 @@ export const ALERT_ICONS = {
 };
 export const ALERT_GREEN_ICON = "weather_icons/alert-green.svg";
 const ALERT_LABELS = { yellow: "Żółty", orange: "Pomarańczowy", red: "Czerwony" };
+const LEVEL_CLASSES = ["green", "yellow", "orange", "red"].map((level) => `alert--${level}`);
 
 // Active alerts, newest first.
 export const alerts = [];
@@ -25,27 +25,38 @@ export function toAlert({ value, valid_to, level, timestamp }) {
   return { value, valid_to, level, timestamp, updatedText: formatUpdated(timestamp) };
 }
 
+function isToday(date) {
+  return date.toDateString() === new Date().toDateString();
+}
+
+/** "09:00" today, otherwise "17 grudnia, 09:00". */
+function formatValidTo(validTo) {
+  const time = TIME_FORMAT.format(validTo);
+  return isToday(validTo) ? time : `${DATE_FORMAT.format(validTo)}, ${time}`;
+}
+
 export function showAlertCard(alert) {
   const card = document.getElementById("card-alerts");
   if (!card) return;
 
+  // The ribbon's edge colour follows the level; unknown levels read as yellow.
+  const level = alert.level == null ? "green" : alert.level in ALERT_ICONS ? alert.level : "yellow";
+  card.classList.remove(...LEVEL_CLASSES);
+  card.classList.add(`alert--${level}`);
   const img = document.getElementById("alerts-icon-img");
-  if (img) {
-    img.src =
-      alert.level == null ? ALERT_GREEN_ICON : ALERT_ICONS[alert.level] || ALERT_ICONS.yellow;
-    img.alt = alert.level ?? "green";
-  }
-  const valueEl = document.getElementById("alerts-value");
-  if (valueEl) valueEl.textContent = alert.value;
-  const updatedEl = document.getElementById("alerts-updated");
-  if (updatedEl) updatedEl.textContent = alert.updatedText || "";
+  img.src = level === "green" ? ALERT_GREEN_ICON : ALERT_ICONS[level];
+  img.alt = alert.level ?? "green";
+  document.getElementById("alerts-value").textContent = alert.value;
+  document.getElementById("alerts-until").textContent =
+    `Ważny do: ${formatValidTo(new Date(alert.valid_to))}`;
+  document.getElementById("alerts-updated").textContent = alert.updatedText || "";
 
-  card.style.display = "";
+  card.hidden = false;
 }
 
 export function hideAlertCard() {
   const card = document.getElementById("card-alerts");
-  if (card) card.style.display = "none";
+  if (card) card.hidden = true;
 }
 
 /** Drops expired (or undated) alerts, then shows the newest valid one or hides the card. */
@@ -73,15 +84,9 @@ export function handleAlertUpdate(alert) {
   updateAlertVisibility();
 }
 
-function isToday(date) {
-  return date.toDateString() === new Date().toDateString();
-}
-
 export function sendAlertNotification(alert) {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
-  const validTo = new Date(alert.valid_to);
-  const time = TIME_FORMAT.format(validTo);
-  const validToText = isToday(validTo) ? time : `${DATE_FORMAT.format(validTo)}, ${time}`;
+  const validToText = formatValidTo(new Date(alert.valid_to));
   // A null level may also mean "level unknown" (hydro warnings), so no label.
   const text =
     alert.level == null

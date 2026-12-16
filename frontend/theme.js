@@ -1,9 +1,6 @@
 // Light/dark theme toggle; an explicit choice is persisted and wins over the OS.
-import { updateChartTheme } from "./charts.js";
-
+// The button's sun/moon icon follows the theme in CSS, like every colour does.
 export const THEME_STORAGE_KEY = "theme";
-// Ligatures the toggle switches between (must be in the Material Symbols subset).
-export const THEME_ICONS = { dark: "light_mode", light: "dark_mode" };
 
 function readStoredTheme() {
   try {
@@ -32,7 +29,6 @@ export function initThemeToggle() {
 
   const applyTheme = () => {
     html.setAttribute("data-theme", theme);
-    btn.querySelector(".material-symbols-rounded").textContent = THEME_ICONS[theme];
     btn.setAttribute("aria-label", theme === "dark" ? "Włącz jasny motyw" : "Włącz ciemny motyw");
   };
   applyTheme();
@@ -41,13 +37,11 @@ export function initThemeToggle() {
     if (readStoredTheme()) return; // an explicit choice wins over the OS
     theme = event.matches ? "dark" : "light";
     applyTheme();
-    updateChartTheme();
   });
 
   btn.addEventListener("click", () => {
     theme = theme === "dark" ? "light" : "dark";
     storeTheme(theme);
     applyTheme();
-    updateChartTheme();
   });
 }

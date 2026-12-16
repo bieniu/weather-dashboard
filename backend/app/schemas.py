@@ -31,10 +31,16 @@ class WeatherReadingOut(BaseModel):
 
 
 class SunOut(TypedDict):
-    """``GET /sun`` — all fields are ``None`` until the first sun reading."""
+    """``GET /sun`` — all fields are ``None`` until the first sun reading.
+
+    ``sunrise``/``sunset`` are the next events as sent by the publisher and stay
+    ``None`` for readings that did not carry them.
+    """
 
     parameter: Literal["sun"] | None
     value: str | None
+    sunrise: str | None
+    sunset: str | None
     timestamp: str | None
 
 

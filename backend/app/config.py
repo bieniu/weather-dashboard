@@ -2,10 +2,10 @@
 
 from enum import StrEnum
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
 import yaml
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -44,7 +44,6 @@ class SensorConfig(BaseModel):
     """Configuration for a single sensor."""
 
     name: str
-    icon: str = ""
     color: str | None = None
     type: SensorType = SensorType.NUMERIC
     round: int = 1
@@ -52,6 +51,10 @@ class SensorConfig(BaseModel):
     history_hours: int = Field(
         default=DEFAULT_HISTORY_HOURS, ge=1, le=MAX_HISTORY_HOURS
     )
+    # Key of the numeric sensor whose meteogram row also draws this sensor
+    # (e.g. apparent temperature in the temperature row). The row's
+    # history_hours applies to every sensor drawn in it.
+    group: str | None = None
 
 
 class Settings(BaseSettings):
@@ -83,6 +86,26 @@ class Settings(BaseSettings):
     def _upper_log_level(cls, value: object) -> object:
         """Accept ``info``/``Debug`` from .env; logging level names are upper-case."""
         return value.upper() if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def _check_groups(self) -> Self:
+        """Reject a ``group`` that is not an ungrouped numeric sensor."""
+        for key, sensor in self.sensors.items():
+            if sensor.group is None:
+                continue
+            target = self.sensors.get(sensor.group)
+            if (
+                sensor.type is not SensorType.NUMERIC
+                or target is None
+                or target.type is not SensorType.NUMERIC
+                or target.group is not None
+            ):
+                msg = (
+                    f"Sensor {key!r}: group {sensor.group!r} must name another "
+                    "numeric sensor that has no group itself"
+                )
+                raise ValueError(msg)
+        return self
 
     def key_for_type(self, sensor_type: SensorType) -> str | None:
         """Return the key of the first sensor of ``sensor_type``, or ``None``."""
